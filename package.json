@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "demo": "node demo.ts",
-    "test": "node --test tests/casos.test.ts",
+    "test": "node --test tests/casos.test.ts tests/agente.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
