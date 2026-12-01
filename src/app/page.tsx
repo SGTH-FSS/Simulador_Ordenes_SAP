@@ -56,8 +56,13 @@ export default function Pagina() {
   const [sesion, setSesion] = useState("")
   const fin = useRef<HTMLDivElement>(null)
 
-  useEffect(() => setSesion(nuevaSesion()), [])
-  useEffect(() => fin.current?.scrollIntoView({ behavior: "smooth" }), [mensajes, pensando])
+  // Los efectos no devuelven nada: scrollIntoView puede devolver una promesa y React la tomaría como limpieza.
+  useEffect(() => {
+    setSesion(nuevaSesion())
+  }, [])
+  useEffect(() => {
+    fin.current?.scrollIntoView({ behavior: "smooth" })
+  }, [mensajes, pensando])
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
