@@ -27,7 +27,7 @@ El front conserva el historial y lo envía completo en cada turno. El backend no
 ## 3. Ciclo del agente
 
 1. El backend arma el prompt de sistema con el comportamiento y el conocimiento, y envía el historial al modelo junto con las cinco herramientas.
-2. Mientras el modelo pida herramientas, el backend valida los argumentos con zod, ejecuta, registra la llamada en `out/log.jsonl` y devuelve el resultado. El tope es de 25 iteraciones y hay un presupuesto de 52 segundos por turno, dentro de los 60 que permite Vercel.
+2. Mientras el modelo pida herramientas, el backend valida los argumentos con zod, ejecuta, registra la llamada en `out/log.jsonl` y devuelve el resultado. El tope es de 25 iteraciones y hay un presupuesto de 50 segundos por turno, dentro de los 60 que permite Vercel. Cada llamada al modelo recibe como tiempo máximo lo que queda del presupuesto, sin reintentos. Si el proveedor falla a mitad de turno, el chat muestra el error y conserva las herramientas ya ejecutadas.
 3. **Confirmación humana:** `needsConfirmation` se calcula desde los resultados de las herramientas, no desde el texto del modelo. `oc_crear` con `confirmado = true` solo se respeta si el último mensaje del usuario es un "sí" explícito justo después de un turno que pidió confirmación. Si no, el backend lo fuerza a `false`.
 4. **Sin confianza en el modelo:** todas las herramientas releen el caso desde `fixtures/` y recalculan validación y payload. Los paquetes o payloads que envíe el modelo se ignoran, así que no puede "arreglar" montos.
 

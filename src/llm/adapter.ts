@@ -22,5 +22,6 @@ export type Respuesta = {
 export interface LlmAdapter {
   readonly proveedor: string
   readonly modelo: string
-  enviar(mensajes: Mensaje[], herramientas: DefinicionHerramienta[]): Promise<Respuesta>
+  /** `timeoutMs` permite al ciclo ajustar la llamada al tiempo que le queda al turno. */
+  enviar(mensajes: Mensaje[], herramientas: DefinicionHerramienta[], opciones?: { timeoutMs?: number }): Promise<Respuesta>
 }

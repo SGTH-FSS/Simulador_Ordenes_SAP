@@ -50,10 +50,14 @@ export class AnthropicAdapter implements LlmAdapter {
     this.maxTokens = Number(process.env.LLM_MAX_TOKENS ?? 4096)
     const e = process.env.LLM_EFFORT ?? "low"
     this.esfuerzo = ESFUERZOS.includes(e) && !this.modelo.startsWith("claude-haiku-4") ? (e as Esfuerzo) : undefined
-    this.cliente = new Anthropic({ timeout: Number(process.env.LLM_TIMEOUT_MS ?? 45000), maxRetries: 1 })
+    this.timeoutMs = Number(process.env.LLM_TIMEOUT_MS ?? 45000)
+    this.cliente = new Anthropic({ timeout: this.timeoutMs, maxRetries: 0 })
   }
 
-  async enviar(mensajes: Mensaje[], herramientas: DefinicionHerramienta[]): Promise<Respuesta> {
+  private readonly timeoutMs: number
+
+  async enviar(mensajes: Mensaje[], herramientas: DefinicionHerramienta[], opciones?: { timeoutMs?: number }): Promise<Respuesta> {
+    const timeout = Math.max(1000, Math.min(this.timeoutMs, opciones?.timeoutMs ?? this.timeoutMs))
     const system = mensajes.flatMap((m) => (m.rol === "sistema" ? [m.texto] : [])).join("\n\n")
     const conFallback = CON_FALLBACK.test(this.modelo)
     try {
@@ -69,7 +73,7 @@ export class AnthropicAdapter implements LlmAdapter {
         })),
         ...(this.esfuerzo ? { output_config: { effort: this.esfuerzo } } : {}),
         ...(conFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-      })
+      }, { timeout })
       const fin =
         r.stop_reason === "tool_use"
           ? "herramientas"

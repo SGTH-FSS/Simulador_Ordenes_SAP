@@ -7,7 +7,8 @@ import { buscarProveedor } from "./reglas.ts"
 import { OrdenCompraSchema, type OrdenCompra, type Paquete, type Validacion } from "./tipos.ts"
 import { dia, dirSalida } from "./util.ts"
 
-type Fuente = "solicitud" | "cotizacion" | "aprobacion" | "correo" | "maestro.proveedores" | "derivado" | "constante" | "evidencia"
+/** Fuentes de 7.4/HU-3. "derivado" cubre constantes, correo, aprobación y evidencia calculada. */
+type Fuente = "solicitud" | "cotizacion" | "maestro.proveedores" | "derivado"
 
 /** H si es hora de servicio, MES si es mensualidad, UN en otro caso (7.4). */
 export function unidadDesdeCotizacion(texto: string | undefined): "UN" | "H" | "MES" {
@@ -61,18 +62,19 @@ export async function construirOrden(
 
   const trazabilidad: Record<string, Fuente> = {
     "referencia.solicitud_id": "solicitud",
-    "referencia.correo_id": "correo",
+    "referencia.correo_id": "derivado",
     "referencia.cotizacion_ref": "cotizacion",
-    sociedad: "constante",
-    organizacion_compras: "constante",
+    sociedad: "derivado",
+    organizacion_compras: "derivado",
     "proveedor.codigo_sap": "maestro.proveedores",
     "proveedor.nit": "maestro.proveedores",
     "proveedor.nombre": "maestro.proveedores",
     moneda: "solicitud",
     condiciones_pago: s.condiciones_pago ? "solicitud" : "derivado",
-    "aprobador.email": "aprobacion",
-    "aprobador.fecha_aprobacion": "aprobacion",
-    "aprobador.evidencia_sha256": "evidencia",
+    "aprobador.email": "derivado",
+    "aprobador.fecha_aprobacion": "derivado",
+    "aprobador.evidencia_sha256": "derivado",
+    "posiciones[0].numero": "derivado",
     "posiciones[0].descripcion": "solicitud",
     "posiciones[0].cantidad": "solicitud",
     "posiciones[0].unidad": "cotizacion",
@@ -81,6 +83,9 @@ export async function construirOrden(
     "posiciones[0].subarea": "solicitud",
     "posiciones[0].indicador_iva": s.indicador_iva ? "solicitud" : "derivado",
   }
+  orden.excepciones.forEach((_, i) => {
+    trazabilidad[`excepciones[${i}]`] = "derivado"
+  })
   return { orden, trazabilidad }
 }
 

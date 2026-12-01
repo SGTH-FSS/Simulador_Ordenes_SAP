@@ -103,7 +103,8 @@ export const crear = {
       const existente = await sap.buscarOrdenPorReferencia(solicitud_id)
       if (existente) {
         await registrarControl(ctx.directory, { ...fila, resultado: "idempotente", numero_oc: existente.numero_oc })
-        return ok({ numero_oc: existente.numero_oc, fecha: existente.fecha, idempotente: true })
+        const evidencia = await escribirEvidencia(ctx.directory, args.caso)
+        return ok({ numero_oc: existente.numero_oc, fecha: existente.fecha, idempotente: true, ruta_evidencia: evidencia.ruta })
       }
       if (v.confirmaciones.length > 0 && args.confirmado !== true) {
         await registrarControl(ctx.directory, { ...fila, resultado: "pendiente_confirmacion", numero_oc: "" })

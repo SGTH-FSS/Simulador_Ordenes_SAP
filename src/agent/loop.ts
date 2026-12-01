@@ -9,7 +9,9 @@ export type LlamadaVisible = { nombre: string; args: unknown; ok: boolean; resul
 export type Turno = { reply: string; toolCalls: LlamadaVisible[]; needsConfirmation: boolean }
 
 const MAX_ITER = Number(process.env.AGENT_MAX_ITER ?? 25)
-const PRESUPUESTO_MS = 52_000
+/** Presupuesto del turno, por debajo de los 60 s de maxDuration en Vercel. */
+const PRESUPUESTO_MS = 50_000
+const MINIMO_POR_LLAMADA_MS = 5_000
 
 const AFIRMATIVO = /\b(si|confirmo|confirmado|confirma|confirmar|adelante|procede|de acuerdo|ok|dale|aprobado)\b/
 const NEGATIVO = /\b(no|cancela|cancelar|espera|todavia no)\b/
@@ -54,11 +56,20 @@ export async function ejecutarTurno(llm: LlmAdapter, historial: MensajeChat[], c
   let textos: string[] = []
 
   for (let i = 0; i < MAX_ITER; i++) {
-    if (Date.now() - inicio > PRESUPUESTO_MS) {
-      textos.push("Se agotó el tiempo de este turno. Esto es lo que alcancé a hacer; pídeme continuar para completar el resto.")
+    const restante = PRESUPUESTO_MS - (Date.now() - inicio)
+    if (restante < MINIMO_POR_LLAMADA_MS) {
+      textos.push("Se agotó el tiempo de este turno. Las llamadas de arriba son lo que alcancé a hacer; pídeme continuar para completar el resto.")
       break
     }
-    const r = await llm.enviar(mensajes, herramientas)
+    let r
+    try {
+      r = await llm.enviar(mensajes, herramientas, { timeoutMs: restante })
+    } catch (e) {
+      // CA5: el error se muestra en claro y se conservan las herramientas ya ejecutadas.
+      const motivo = e instanceof Error ? e.message : "Error inesperado del proveedor LLM."
+      textos.push(`No pude completar el turno: ${motivo}${toolCalls.length ? " Las llamadas ya ejecutadas se muestran arriba." : ""}`)
+      break
+    }
     mensajes.push({ rol: "asistente", bloques: r.bloques, crudo: r.crudo })
     textos = r.bloques.flatMap((b) => (b.tipo === "texto" && b.texto.trim() ? [b.texto] : []))
     if (r.fin === "rechazo") return { reply: "El proveedor LLM rechazó la solicitud. Reformúlala e intenta de nuevo.", toolCalls, needsConfirmation: false }
